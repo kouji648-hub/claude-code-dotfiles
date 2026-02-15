@@ -1,0 +1,44 @@
+#!/bin/bash
+
+SESSION_FILE="$HOME/.claude-session-start"
+
+# セッション開始時刻が記録されているか確認
+if [ ! -f "$SESSION_FILE" ]; then
+  echo "⚠️  No session start time recorded."
+  echo "To start tracking, run:"
+  echo "  echo \$(date +%s) > ~/.claude-session-start"
+  exit 0
+fi
+
+START_TIME=$(cat "$SESSION_FILE")
+CURRENT_TIME=$(date +%s)
+ELAPSED=$((CURRENT_TIME - START_TIME))
+ELAPSED_HOURS=$(echo "scale=2; $ELAPSED / 3600" | bc)
+REMAINING_SECONDS=$((18000 - ELAPSED))  # 5時間 = 18000秒
+REMAINING_HOURS=$(echo "scale=2; $REMAINING_SECONDS / 3600" | bc)
+
+echo "╔════════════════════════════════════════╗"
+echo "║   Claude Code Session Timer          ║"
+echo "╚════════════════════════════════════════╝"
+echo ""
+echo "⏱️  Session started: $(date -r $START_TIME '+%Y-%m-%d %H:%M:%S')"
+echo "⌛ Elapsed time: ${ELAPSED_HOURS}h"
+echo ""
+
+if [ $REMAINING_SECONDS -gt 0 ]; then
+  echo "✅ Remaining time: ${REMAINING_HOURS}h"
+
+  if [ $REMAINING_SECONDS -lt 3600 ]; then
+    echo "⚠️  WARNING: Less than 1 hour remaining!"
+    echo "Consider wrapping up and saving your work."
+  fi
+else
+  OVERTIME=$((ELAPSED - 18000))
+  OVERTIME_HOURS=$(echo "scale=2; $OVERTIME / 3600" | bc)
+  echo "⛔ Time limit exceeded by ${OVERTIME_HOURS}h"
+  echo "Please complete your current task and switch projects."
+fi
+
+echo ""
+echo "To reset the timer, run:"
+echo "  echo \$(date +%s) > ~/.claude-session-start"

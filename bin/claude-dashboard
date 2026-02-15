@@ -1,0 +1,34 @@
+#!/bin/bash
+echo "╔════════════════════════════════════════╗"
+echo "║   Claude Code Usage Dashboard        ║"
+echo "╚════════════════════════════════════════╝"
+echo ""
+
+TODAY=$(date +%Y-%m-%d)
+HISTORY_FILE="$HOME/.claude/history.jsonl"
+
+if [ ! -f "$HISTORY_FILE" ]; then
+  echo "⚠️  History file not found: $HISTORY_FILE"
+  echo "No usage data available."
+  exit 0
+fi
+
+SESSION_COUNT=$(grep -c "$TODAY" "$HISTORY_FILE" 2>/dev/null || echo "0")
+echo "📊 Today's Sessions: $SESSION_COUNT"
+
+OPUS_COUNT=$(grep "$TODAY" "$HISTORY_FILE" 2>/dev/null | grep -c "opus" || echo "0")
+SONNET_COUNT=$(grep "$TODAY" "$HISTORY_FILE" 2>/dev/null | grep -c "sonnet" || echo "0")
+
+echo "🧠 Opus 4.6: $OPUS_COUNT sessions"
+echo "⚡ Sonnet 4.5: $SONNET_COUNT sessions"
+
+# コスト推定（概算）
+OPUS_COST=$(echo "$OPUS_COUNT * 0.5" | bc 2>/dev/null || echo "N/A")
+SONNET_COST=$(echo "$SONNET_COUNT * 0.1" | bc 2>/dev/null || echo "N/A")
+TOTAL_COST=$(echo "$OPUS_COST + $SONNET_COST" | bc 2>/dev/null || echo "N/A")
+
+echo ""
+echo "💰 Estimated Cost Today: \$$TOTAL_COST"
+echo ""
+echo "Last 5 Commands:"
+tail -5 "$HISTORY_FILE" 2>/dev/null | jq -r '(.model // "unknown") + " | " + (.input // "N/A")' 2>/dev/null | cut -c1-60 || echo "No recent commands"
